@@ -12,6 +12,8 @@ const files = {
   'SlideTeX/SlideTeX.xml': strToU8(manifest),
   'SlideTeX/SlideTeX.html': await readFile('dist/index.html'),
   'SlideTeX/SlideTeX-Example.pptx': await readFile('dist/SlideTeX-Example.pptx'),
+  'SlideTeX/LICENSE.txt': await readFile('dist/LICENSE.txt'),
+  'SlideTeX/THIRD-PARTY.txt': await readFile('dist/THIRD-PARTY.txt'),
 }
 for (const name of [
   'Install-Windows.cmd',

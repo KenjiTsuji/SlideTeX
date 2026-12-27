@@ -54,17 +54,19 @@ const notices = await Promise.all(
     return title + ' ' + version + '\n\n' + license
   }),
 )
-// Each distributable contains its font and library notices, even when a user
-// only downloads the standalone HTML file.
+// Keep SlideTeX's license separate from dependency notices, including offline.
+const projectLicense = await readFile('LICENSE', 'utf8')
 const licenses = notices.join('\n\n----------------------------------------\n\n')
+const notice = (id, text) =>
+  `<script type="text/plain" id="${id}">${text.replaceAll('</script', '<\\/script')}</script>`
 const html = app
   .replaceAll(defaultUrl, () => base.href)
   .replace(
     '</body>',
     () =>
-      '<script type="text/plain" id="third-party-licenses">' +
-      licenses.replaceAll('</script', '<\\/script') +
-      '</script></body>',
+      notice('slidetex-license', projectLicense) +
+      notice('third-party-licenses', licenses) +
+      '</body>',
   )
 const pane = html.replace(
   '<head>',
@@ -83,6 +85,7 @@ await Promise.all([
     'dist/manifest.xml',
     manifest.replaceAll(defaultUrl, () => base.href.replaceAll('&', '&amp;')),
   ),
+  writeFile('dist/LICENSE.txt', projectLicense),
   writeFile('dist/THIRD-PARTY.txt', licenses),
   writeFile('dist/.nojekyll', ''),
   ...[16, 32, 64, 80].map((size) =>
