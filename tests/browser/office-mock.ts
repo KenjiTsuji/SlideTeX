@@ -7,6 +7,7 @@ type OfficeDouble = {
   select: (ids: string[], notify?: boolean) => void
   move: (id: string) => void
   ambiguous: () => void
+  dropWrites: () => void
   restore: () => void
   list: () => Array<{
     id: string
@@ -37,6 +38,7 @@ function installOffice({ legacy, events, selected }: Start) {
   let active: string[] = []
   let sequence = 0
   let extra = false
+  let drop = false
   type Box = { width: number; height: number; left: number; top: number }
   const content: ReturnType<typeof create>[] = []
   function create(type: string, frame: Box) {
@@ -66,7 +68,9 @@ function installOffice({ legacy, events, selected }: Start) {
         get items() {
           return Array.from(tags, ([key, value]) => ({ key, value }))
         },
-        add: (k: string, v: string) => tags.set(k.toUpperCase(), v.toUpperCase()),
+        add: (k: string, v: string) => {
+          if (!drop) tags.set(k.toUpperCase(), v.toUpperCase())
+        },
         delete: (k: string) => tags.delete(k),
       },
       delete() {
@@ -189,6 +193,9 @@ function installOffice({ legacy, events, selected }: Start) {
     },
     ambiguous() {
       extra = true
+    },
+    dropWrites() {
+      drop = true
     },
     restore() {
       notify()

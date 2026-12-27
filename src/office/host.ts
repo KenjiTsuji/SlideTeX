@@ -27,6 +27,25 @@ function readTags(shape: PowerPoint.Shape): NamedTag[] {
   return shape.tags.items.map(({ key, value }) => ({ key, value }))
 }
 
+function verifySource(shape: PowerPoint.Shape, expected: RecordData) {
+  let saved: RecordData | null
+  try {
+    saved = decodeTags(readTags(shape))
+  } catch {
+    saved = null
+  }
+  if (
+    !saved ||
+    !sameFormula(expected.formula, saved.formula) ||
+    saved.kind !== expected.kind ||
+    saved.natural.width !== expected.natural.width ||
+    saved.natural.height !== expected.natural.height
+  )
+    throw new Error(
+      'PowerPoint could not verify the saved LaTeX. Keep your draft and check the slide.',
+    )
+}
+
 function frameOf({ width, height, left, top }: PowerPoint.Shape): Frame {
   return { width, height, left, top }
 }
@@ -165,9 +184,7 @@ async function finishSvg(plan: SvgPlan, data: RecordData, caps: Capabilities): P
     // A failed write must never remove the old copy.
     fresh.tags.load('items/key,items/value')
     await context.sync()
-    const verified = decodeTags(readTags(fresh))
-    if (!verified || !sameFormula(data.formula, verified.formula))
-      throw new Error('Could not verify the saved equation.')
+    verifySource(fresh, data)
     if (old) {
       if (caps.fill) {
         fresh.setZOrder('SendToBack')
@@ -210,10 +227,12 @@ export class OfficeHost {
   async write(
     formula: Formula,
     art: Artwork,
-    expected: Target | null,
+    selected: Target | null,
     kind: RecordData['kind'],
     slideId: string,
+    copy = false,
   ): Promise<Target> {
+    const expected = copy ? null : selected
     const caps = this.caps
     if (kind === 'fill' && !caps.fill)
       throw new Error(
@@ -229,7 +248,9 @@ export class OfficeHost {
       if (
         slideId !== slide.id ||
         selection.multiple ||
-        (expected && (!selection.target || !shape || !sameTarget(expected, selection.target)))
+        (selected
+          ? !selection.target || !shape || !sameTarget(selected, selection.target)
+          : !!selection.target)
       )
         throw new Error(changed)
       const page = pageSize(context.presentation, caps.pageSetup)
@@ -266,7 +287,9 @@ export class OfficeHost {
       rect.fill.setImage(png)
       setMetadata(rect, data, expected ? tags : [], caps.pageSetup)
       rect.load('id')
+      rect.tags.load('items/key,items/value')
       await context.sync()
+      verifySource(rect, data)
       if (!expected) {
         slide.setSelectedShapes([rect.id])
         await context.sync()

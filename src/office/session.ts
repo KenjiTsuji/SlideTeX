@@ -192,7 +192,7 @@ export function useSession(office: boolean) {
       throw new Error('Select the slide again.')
     const { slideId, target } = active.selection
     await exclusive(async () => {
-      const result = await host.write(active.formula, art, copy ? null : target, kind, slideId)
+      const result = await host.write(active.formula, art, target, kind, slideId, copy)
       drafts.current.saved.delete(keyOf(target))
       if (!target)
         drafts.current.saved.set('new', { source: null, formula: { ...active.formula, tex: '' } })
