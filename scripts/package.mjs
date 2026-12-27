@@ -8,7 +8,11 @@ const pane = manifest.match(/<SourceLocation DefaultValue="([^"]+)"/)?.[1]
 if (!pane?.match(/^https:\/\/[A-Za-z0-9./:_-]+\/taskpane\.html$/)) {
   throw new Error('Use an HTTPS URL with a plain ASCII path for installer packages.')
 }
-const files = { 'SlideTeX/SlideTeX.xml': strToU8(manifest) }
+const files = {
+  'SlideTeX/SlideTeX.xml': strToU8(manifest),
+  'SlideTeX/SlideTeX.html': await readFile('dist/index.html'),
+  'SlideTeX/SlideTeX-Example.pptx': await readFile('dist/SlideTeX-Example.pptx'),
+}
 for (const name of [
   'Install-Windows.cmd',
   'Uninstall-Windows.cmd',
@@ -28,5 +32,6 @@ await Promise.all([
   writeFile('dist/SlideTeX-Addin.zip', installer),
   copyFile('dist/index.html', 'release/SlideTeX.html'),
   copyFile('dist/manifest.xml', 'release/SlideTeX.xml'),
+  copyFile('dist/SlideTeX-Example.pptx', 'release/SlideTeX-Example.pptx'),
 ])
 console.log('Prepared standalone HTML and add-in files under release/')

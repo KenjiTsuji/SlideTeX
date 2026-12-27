@@ -13,6 +13,8 @@ Write LaTeX in PowerPoint, see the equation as you type, and select it on the sl
 3. Choose **Insert equation** or press **Ctrl+Enter** on Windows or **⌘+Enter** on Mac.
 4. Select a SlideTeX equation to recover its original LaTeX, size, color and math style. Edit it and choose **Update equation**. Use **New** to start another one.
 
+Try the [three-slide example](https://kenjitsuji.github.io/SlideTeX/SlideTeX-Example.pptx). Select Euler’s identity on the first slide, change the source to `e^{i\pi}=-1` and choose **Update equation**.
+
 The source is stored on the shape and travels with the PowerPoint file. Other people can view the slides without the add-in. They need SlideTeX to edit the original source.
 
 On recent Microsoft 365 builds, SlideTeX updates a high-resolution transparent image fill on the same shape. It keeps the shape ID, center, manual scale and stacking order. Width and height follow the new equation's proportions. Animation references stay attached to the shape.
@@ -21,7 +23,7 @@ For vector output, open the arrow beside the main button and choose **Insert as 
 
 ## Standalone editor
 
-Open the built `SlideTeX.html` file in a modern browser. It runs offline with no TeX installation, account or local server.
+Use the [online editor](https://kenjitsuji.github.io/SlideTeX/) or open `SlideTeX.html` from the [download package](https://kenjitsuji.github.io/SlideTeX/SlideTeX-Addin.zip) in a modern browser. The HTML file runs offline with no TeX installation, account or local server.
 
 - **Save as PowerPoint** exports a slide with the original source, an SVG and a transparent PNG fallback.
 - **Open** loads a .pptx file. Select an equation or choose **Add equation** on a slide. **Save a copy** downloads the full presentation with the current edit and leaves the original file untouched. Use the slide number to switch slides. Each save includes your previous saves from this session. Other drafts stay in the editor until you save them individually.

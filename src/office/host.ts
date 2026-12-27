@@ -106,7 +106,7 @@ function insertSvg(svg: string, frame: Frame) {
       (result) =>
         result.status === Office.AsyncResultStatus.Succeeded
           ? resolve()
-          : reject(new Error(result.error.message || 'Could not insert the SVG.')),
+          : reject(new Error('Could not insert the SVG. Check that the presentation is editable.')),
     )
   })
 }

@@ -18,6 +18,18 @@ Open Home > SlideTeX and type some LaTeX. Choose Insert equation or press
 Ctrl+Enter on Windows or Command+Enter on Mac. Select that equation to
 load its LaTeX again, then choose Update equation.
 
+Try the examples
+----------------
+Open SlideTeX-Example.pptx and select one of the three equations.
+Change the original LaTeX or its color and choose Update equation.
+
+Offline editor
+--------------
+Open SlideTeX.html in your browser to work without installing the add-in.
+Choose Open, select a .pptx file and pick an equation or a destination slide.
+Save a copy downloads the presentation with your current edit.
+If no file is open, Save as PowerPoint creates a new one-slide presentation.
+
 Access and privacy
 ------------------
 The pane loads from @PANE_URL@

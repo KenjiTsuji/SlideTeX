@@ -1,5 +1,21 @@
 import { expect, test, type Page } from '@playwright/test'
 import { taskPane } from './office-mock'
+import { readFileSync } from 'node:fs'
+import { strFromU8, unzipSync } from 'fflate'
+import { DOMParser } from '@xmldom/xmldom'
+import { decodeTags } from '../../src/office/metadata'
+
+function exampleTags(i: number) {
+  const parts = unzipSync(readFileSync('public/SlideTeX-Example.pptx'))
+  const doc = new DOMParser().parseFromString(
+    strFromU8(parts[`ppt/tags/tag${i}.xml`]!),
+    'application/xml',
+  )
+  return Array.from(doc.getElementsByTagName('p:tag'), (el) => ({
+    key: el.getAttribute('name')!,
+    value: el.getAttribute('val')!,
+  }))
+}
 
 const list = (page: Page) => page.evaluate(() => window.slides.list())
 const select = (page: Page, ids: string[]) => page.evaluate((ids) => window.slides.select(ids), ids)
@@ -103,4 +119,44 @@ test('task pane fits typical PowerPoint widths', async ({ page }) => {
     expect(dimensions.width).toBeLessThanOrEqual(width)
     expect(dimensions.bottom).toBeLessThan(690)
   }
+})
+
+test('opening the pane with the example selected restores and updates the saved source', async ({
+  page,
+}) => {
+  await taskPane(page, { selected: exampleTags(1) })
+  await expect(page.locator('.submit')).toContainText('Update equation')
+  await expect(page.locator('.cm-content')).toHaveText('e^{i\\pi}+1=0')
+  await expect(page.getByLabel('Font size', { exact: true })).toHaveValue('78')
+  await expect(page.getByRole('button', { name: 'White', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  const source = 'e^{i\\pi}=-1'
+  await page.locator('.cm-content').fill(source)
+  await page.locator('.cm-content').press('Control+Enter')
+  await expect.poll(async () => page.evaluate(() => window.slides.ids())).toEqual(['3'])
+  const tags = await page.evaluate(() => window.slides.tags('3'))
+  expect(decodeTags(tags)?.formula).toMatchObject({ tex: source, color: '#FFFFFF', size: 78 })
+  await expect(page.locator('.submit')).toContainText('Update equation')
+})
+
+test('a concurrent edit stays protected until the saved version is explicitly reloaded', async ({
+  page,
+}) => {
+  await taskPane(page, { selected: exampleTags(1) })
+  await expect(page.locator('.submit')).toContainText('Update equation')
+  const editor = page.locator('.cm-content')
+  await editor.fill('my + draft')
+  await page.evaluate((tags) => window.slides.revise('2', tags), exampleTags(2))
+  await expect(page.locator('.warning-message')).toContainText('changed elsewhere')
+  await expect(page.locator('.submit')).toBeDisabled()
+  await select(page, ['1'])
+  await expect(page.locator('.submit')).toContainText('Insert equation')
+  await select(page, ['2'])
+  await expect(editor).toHaveText('my + draft')
+  await expect(page.locator('.submit')).toBeDisabled()
+  await page.getByRole('button', { name: 'Reload selection' }).click()
+  await expect(editor).toContainText('\\int_{-\\infty}')
+  await expect(page.locator('.submit')).toBeEnabled()
 })

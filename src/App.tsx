@@ -225,7 +225,7 @@ export default function App() {
                 <IconButton
                   label="Reload selection"
                   disabled={!host || busy}
-                  onClick={() => void session.refresh(!!issue)}
+                  onClick={() => void session.refresh(!!session.conflict)}
                 >
                   <RefreshCw />
                 </IconButton>
@@ -244,7 +244,11 @@ export default function App() {
             <div className="mode">
               <span className={'status-dot' + (issue ? ' warning' : '')} />
               {issue
-                ? 'Check connection'
+                ? session.conflict
+                  ? 'Review changes'
+                  : host
+                    ? 'Check selection'
+                    : 'Check connection'
                 : !host
                   ? 'Connecting…'
                   : target

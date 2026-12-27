@@ -1,6 +1,5 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-chcp 65001 >nul
 set "SLIDE_ID=dd4ac5bd-087b-4bc5-a491-e930106bc6b9"
 set "SLIDE_REG=HKCU\Software\Microsoft\Office\16.0\Wef\Developer"
 if not defined LOCALAPPDATA goto failed
@@ -23,7 +22,7 @@ echo This registers SlideTeX as a development add-in for the current user.
 echo Registry key "%SLIDE_REG%" and value "%SLIDE_ID%"
 echo Hosted at @PANE_URL@
 echo The add-in can read and write the open presentation.
-echo  Updates replace the existing SlideTeX manifest.
+echo Updates replace the existing SlideTeX manifest.
 "%SystemRoot%\System32\choice.exe" /C YN /N /M "Register SlideTeX? [Y/N] "
 if not "%ERRORLEVEL%"=="1" exit /b 1
 if not exist "%SLIDE_DIR%" mkdir "%SLIDE_DIR%"

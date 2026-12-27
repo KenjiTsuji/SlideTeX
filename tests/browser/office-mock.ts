@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test'
 
 type OfficeDouble = {
   ids: () => string[]
+  tags: (shapeId: string) => Array<{ key: string; value: string }>
+  revise: (shapeId: string, tags: Array<{ key: string; value: string }>) => void
   select: (ids: string[], notify?: boolean) => void
   move: (id: string) => void
   ambiguous: () => void
@@ -27,7 +29,8 @@ declare global {
 
 // Test double for the exact Office.js calls made by the task pane. It does
 // not exercise PowerPoint or claim to emulate its layout or save engine.
-function installOffice({ legacy, events }: { legacy: boolean; events: boolean }) {
+type Start = { legacy: boolean; events: boolean; selected: { key: string; value: string }[] }
+function installOffice({ legacy, events, selected }: Start) {
   const listeners = new Set<() => void>()
   const notify = () => listeners.forEach((fn) => fn())
   const load = () => {}
@@ -86,6 +89,11 @@ function installOffice({ legacy, events }: { legacy: boolean; events: boolean })
     return fresh
   }
   add('TextBox', { left: 0, top: 0, height: 50, width: 500 })
+  if (selected.length) {
+    const saved = add('Graphic', { left: 300, top: 225, width: 360, height: 90 })
+    selected.forEach(({ key, value }) => saved.tags.add(key, value))
+    active = [saved.id]
+  }
   const slide = {
     id: '256',
     shapes: {
@@ -161,6 +169,12 @@ function installOffice({ legacy, events }: { legacy: boolean; events: boolean })
   })
   window.slides = {
     ids: () => [...active],
+    tags: (id) => content.find((s) => s.id === id)!.tags.items,
+    revise(id, tags) {
+      const shape = content.find((s) => s.id === id)!
+      for (const { key, value } of tags) shape.tags.add(key, value)
+      notify()
+    },
     select(ids, send = true) {
       active = ids
       if (send) notify()
@@ -193,12 +207,20 @@ function installOffice({ legacy, events }: { legacy: boolean; events: boolean })
       })),
   }
 }
-export async function taskPane(page: Page, { legacy = false, events = true, width = 350 } = {}) {
+export async function taskPane(
+  page: Page,
+  {
+    legacy = false,
+    events = true,
+    width = 350,
+    selected = [],
+  }: Partial<Start> & { width?: number } = {},
+) {
   await page.setViewportSize({ width, height: 735 })
   await page.route('https://appsforoffice.microsoft.com/**', (route) =>
     route.fulfill({ contentType: 'application/javascript', body: '/* Test host only */' }),
   )
-  await page.addInitScript(installOffice, { legacy, events })
+  await page.addInitScript(installOffice, { legacy, events, selected })
   await page.goto('/taskpane.html')
   await page.locator('.stage img').waitFor()
 }

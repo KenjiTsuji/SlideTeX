@@ -48,6 +48,10 @@ The Windows installer copies the manifest to `%LOCALAPPDATA%\SlideTeX\SlideTeX.x
 
 ## Check your installation
 
+For a quick check, open the included [SlideTeX example](https://kenjitsuji.github.io/SlideTeX/SlideTeX-Example.pptx) and select the first equation with the pane open. The source should read `e^{i\pi}+1=0`.
+
+To check insertion, updating and reopening from scratch, follow these steps.
+
 1. Open a blank presentation, choose **Home → SlideTeX** and type `E=mc^2`. Confirm the preview changes as you type.
 2. Choose **Insert equation**. Move the equation and resize it in PowerPoint.
 3. Select a different shape, then the equation. If the source does not reappear, choose **Reload selection** in the pane.

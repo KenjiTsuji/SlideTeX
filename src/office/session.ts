@@ -13,11 +13,21 @@ type Active = {
   selection: Selection | null
   formula: Formula
   issue: string
+  conflict?: boolean
 }
 export const keyOf = (target?: Target | null) =>
   target ? JSON.stringify([target.slideId, target.shapeId]) : 'new'
 
 export function errorMessage(error: unknown) {
+  if (typeof DOMException !== 'undefined' && error instanceof DOMException)
+    return 'The browser could not complete this action. Check file access and try again.'
+  // Office can send localized host messages. Keep the pane copy consistent
+  // with its manifest and retain the language-independent Office error code.
+  if (typeof error === 'object' && error && 'code' in error && typeof error.code === 'string') {
+    const code = error.code
+    if (/^[A-Za-z0-9_]{1,50}$/.test(code))
+      return `PowerPoint could not complete this action (${code}). Check the selection and try again.`
+  }
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
 
@@ -31,7 +41,10 @@ export class Drafts {
     if (source && sameFormula(active.formula, source.data.formula)) {
       this.saved.delete(key)
     } else {
-      this.saved.set(key, { source, formula: active.formula })
+      // A conflict must keep its original baseline when switching slides.
+      // Only an explicit reload should replace the draft.
+      const original = active.conflict ? (this.saved.get(key)?.source ?? source) : source
+      this.saved.set(key, { source: original, formula: active.formula })
     }
   }
   switchTo(active: Active, selection: Selection): Active {
@@ -39,9 +52,14 @@ export class Drafts {
     const { target } = selection
     const saved = this.saved.get(keyOf(target))
     if (saved?.source && target && !sameTarget(saved.source, target)) {
+      if (sameFormula(saved.formula, target.data.formula)) {
+        this.saved.delete(keyOf(target))
+        return { selection, formula: target.data.formula, issue: '' }
+      }
       return {
         selection,
         formula: saved.formula,
+        conflict: true,
         issue: 'This equation changed elsewhere. Copy your draft, then reload the selection.',
       }
     }
@@ -75,19 +93,13 @@ export function useSession(office: boolean) {
         const previous = current.current
         if (
           discard &&
+          previous.conflict &&
           selection.target &&
           keyOf(previous.selection?.target) === keyOf(selection.target)
         ) {
           drafts.current.saved.delete(keyOf(selection.target))
           setActive({ selection, formula: selection.target.data.formula, issue: '' })
         } else {
-          // While a conflict is unresolved, never rebase the draft automatically.
-          if (
-            previous.issue &&
-            !discard &&
-            previous.issue.startsWith('This equation changed elsewhere')
-          )
-            return
           setActive(drafts.current.switchTo(previous, selection))
         }
       } catch (error) {
