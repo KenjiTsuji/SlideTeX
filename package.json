@@ -46,5 +46,10 @@
     "vite": "8.4.6",
     "vite-plugin-singlefile": "2.3.4",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "2.4.0"
+    }
   }
 }
