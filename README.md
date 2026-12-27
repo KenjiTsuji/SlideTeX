@@ -2,7 +2,7 @@
 
 Write LaTeX in PowerPoint, see the equation as you type, and select it on the slide to edit the source again. SlideTeX is an Office add-in for Windows and Mac with a standalone browser editor.
 
-[PowerPoint setup](docs/INSTALL.md) · [Task pane preview](docs/taskpane.png) · [Report an issue](https://github.com/KenjiTsuji/SlideTeX/issues)
+**[Try the editor](https://kenjitsuji.github.io/SlideTeX/)** · **[Download the add-in for Windows and Mac](https://kenjitsuji.github.io/SlideTeX/SlideTeX-Addin.zip)** · [Setup guide](docs/INSTALL.md) · [Preview the pane](docs/taskpane.png)
 
 ![SlideTeX browser editor with live preview of a Gaussian integral and a gallery of equation templates](docs/editor.png)
 

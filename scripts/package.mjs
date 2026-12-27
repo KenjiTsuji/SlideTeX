@@ -22,11 +22,10 @@ for (const name of [
   files['SlideTeX/' + name] = [bytes, { os: 3, attrs: (executable ? 0o100755 : 0o100644) << 16 }]
 }
 await mkdir('release', { recursive: true })
+const installer = zipSync(files, { level: 9, mtime: new Date(2026, 0, 1) })
 await Promise.all([
-  writeFile(
-    'release/SlideTeX-Addin.zip',
-    zipSync(files, { level: 9, mtime: new Date(2026, 0, 1) }),
-  ),
+  writeFile('release/SlideTeX-Addin.zip', installer),
+  writeFile('dist/SlideTeX-Addin.zip', installer),
   copyFile('dist/index.html', 'release/SlideTeX.html'),
   copyFile('dist/manifest.xml', 'release/SlideTeX.xml'),
 ])

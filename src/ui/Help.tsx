@@ -2,6 +2,7 @@ import { ExternalLink, Monitor, Download, Keyboard, MousePointer2 } from 'lucide
 import { Dialog } from './Controls'
 
 export const repo = 'https://github.com/KenjiTsuji/SlideTeX'
+const installer = 'https://kenjitsuji.github.io/SlideTeX/SlideTeX-Addin.zip'
 export function Help({
   install,
   close,
@@ -25,7 +26,17 @@ export function Help({
                 Add SlideTeX to the ribbon
               </h3>
               <ol>
-                <li>Follow the setup guide to register the add-in for your account.</li>
+                <li>
+                  Download the add-in, extract the ZIP and follow the{' '}
+                  <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={repo + '/blob/main/docs/INSTALL.md'}
+                  >
+                    setup guide
+                  </a>{' '}
+                  for your system.
+                </li>
                 <li>
                   Open <strong>Home → SlideTeX</strong>, type your LaTeX and choose{' '}
                   <strong>Insert equation</strong>.
@@ -39,9 +50,9 @@ export function Help({
                 className="button primary"
                 target="_blank"
                 rel="noopener noreferrer"
-                href={repo + '/blob/main/docs/INSTALL.md'}
+                href={installer}
               >
-                Windows and Mac setup <ExternalLink />
+                <Download /> Download add-in
               </a>
             </section>
             <section>

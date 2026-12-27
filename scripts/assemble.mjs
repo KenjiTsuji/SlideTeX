@@ -57,13 +57,15 @@ const notices = await Promise.all(
 // Each distributable contains its font and library notices, even when a user
 // only downloads the standalone HTML file.
 const licenses = notices.join('\n\n----------------------------------------\n\n')
-const html = app.replace(
-  '</body>',
-  () =>
-    '<script type="text/plain" id="third-party-licenses">' +
-    licenses.replaceAll('</script', '<\\/script') +
-    '</script></body>',
-)
+const html = app
+  .replaceAll(defaultUrl, () => base.href)
+  .replace(
+    '</body>',
+    () =>
+      '<script type="text/plain" id="third-party-licenses">' +
+      licenses.replaceAll('</script', '<\\/script') +
+      '</script></body>',
+  )
 const pane = html.replace(
   '<head>',
   '<head><meta name="slidetex-host" content="PowerPoint">' + office,

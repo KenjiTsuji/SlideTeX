@@ -4,7 +4,7 @@ SlideTeX adds a **SlideTeX** button to the **Home** tab. It uses an Office web a
 
 ## Before you start
 
-Check that you can open the [hosted task pane](https://kenjitsuji.github.io/SlideTeX/taskpane.html). Outside PowerPoint, the editor can report that it needs PowerPoint. If the address returns a 404, the add-in cannot load. You can still use the standalone editor or [host a build yourself](#self-hosting).
+**[Download the add-in for Windows and Mac](https://kenjitsuji.github.io/SlideTeX/SlideTeX-Addin.zip)** · [Manifest only](https://kenjitsuji.github.io/SlideTeX/manifest.xml) · [Try it in your browser](https://kenjitsuji.github.io/SlideTeX/)
 
 | Feature                                 | PowerPoint on Windows               | PowerPoint on Mac |
 | --------------------------------------- | ----------------------------------- | ----------------- |
@@ -20,7 +20,7 @@ See Microsoft's [PowerPoint API requirement sets](https://learn.microsoft.com/ja
 
 Use a computer where your organization allows sideloading. Office grants the add-in read and write access to the open presentation. Only register a manifest from a host you trust.
 
-1. Quit PowerPoint. Extract all of `SlideTeX-Addin.zip`. To build it locally, follow [self-hosting](#self-hosting).
+1. Quit PowerPoint. Extract all of [SlideTeX-Addin.zip](https://kenjitsuji.github.io/SlideTeX/SlideTeX-Addin.zip). To build it locally, follow [self-hosting](#self-hosting).
 2. Open `Install-Windows.cmd` on Windows or `Install-Mac.command` on Mac. Review the hosting address and the proposed changes. Enter **Y** to register the add-in for your user account.
 3. Start PowerPoint. Open **Home → Add-ins** and choose **SlideTeX** if prompted. Once activated, use **Home → SlideTeX** to open the pane.
 
