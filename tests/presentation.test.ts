@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { DOMParser } from '@xmldom/xmldom'
+import { DOMParser, XMLSerializer } from '@xmldom/xmldom'
 import { strFromU8, unzipSync, zipSync, strToU8 } from 'fflate'
 import { createSlide, formulasFromSlides } from '../src/office/presentation'
 import { typeset } from '../src/math/engine'
@@ -7,6 +7,7 @@ import { makeArtwork } from '../src/math/artwork'
 import { initial } from '../src/model'
 
 vi.stubGlobal('DOMParser', DOMParser)
+vi.stubGlobal('XMLSerializer', XMLSerializer)
 const formula = { ...initial, tex: '\\text{速度} > 0 \\\\ a < b' }
 const artwork = makeArtwork(typeset(formula.tex), formula)
 const png = Uint8Array.of(137, 80, 78, 71)
@@ -16,6 +17,7 @@ describe('portable .pptx', () => {
   it('embeds SVG and PNG, tags and valid relationships', () => {
     const parts = unzipSync(bytes)
     const text = (name: string) => strFromU8(parts[name]!)
+    expect(text('ppt/presentation.xml')).toMatch(/<p:notesMasterIdLst>[\s\S]+<p:sldIdLst>/)
     expect(text('ppt/media/equation.svg')).toBe(artwork.svg)
     expect(parts['ppt/media/equation.png']).toEqual(png)
     expect(text('ppt/slides/slide1.xml')).toContain('a &lt; b')

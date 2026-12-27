@@ -25,8 +25,11 @@ import {
 import { type Formula, sameFormula } from './model'
 import { copyImage, save, type Format } from './export'
 import { formulasFromSlides } from './office/presentation'
+import { fileLimit, sizeError } from './office/parts'
 import { errorMessage, keyOf, useSession } from './office/session'
 import { Dialog, IconButton, Logo, useDismiss } from './ui/Controls'
+import { DeckBar, DeckPicker } from './ui/Deck'
+import { useDeck } from './ui/useDeck'
 import { Editor } from './ui/Editor'
 import { Help } from './ui/Help'
 import { Formatting, Preview, usePreview } from './ui/Preview'
@@ -39,7 +42,9 @@ export default function App() {
   const session = useSession(office)
   const { formula, selection, issue, host, change } = session
   const { target } = selection ?? {}
-  const preview = usePreview(formula, keyOf(target))
+  const presentation = useDeck(formula, choose)
+  const context = presentation.context ?? keyOf(target)
+  const preview = usePreview(formula, context)
   const library = useLibrary()
   const [tab, setTab] = useState<ListType>('templates')
   const [dialog, setDialog] = useState<'help' | 'install' | 'library' | 'import' | null>(null)
@@ -80,15 +85,23 @@ export default function App() {
   }
   function openFile() {
     setMenu(false)
+    setDialog(null)
     file.current?.click()
   }
   async function readFile(e: ChangeEvent<HTMLInputElement>) {
     const item = e.target.files?.[0]
-    if (!item) return
+    if (!item || inProgress.current) return
     e.target.value = ''
+    setBusy(true)
+    inProgress.current = true
     try {
-      if (item.size > 64 * 1024 * 1024) throw new Error('Choose a .pptx file up to 64 MB.')
-      const equations = formulasFromSlides(new Uint8Array(await item.arrayBuffer()))
+      if (item.size > fileLimit) throw new Error(sizeError)
+      const bytes = new Uint8Array(await item.arrayBuffer())
+      if (!office) {
+        if (presentation.open(bytes, item.name)) message('Equation loaded from PowerPoint')
+        return
+      }
+      const equations = formulasFromSlides(bytes)
       if (equations.length === 1) {
         choose(equations[0]!)
         message('Equation loaded from PowerPoint')
@@ -98,6 +111,9 @@ export default function App() {
       }
     } catch (e) {
       message(errorMessage(e), true)
+    } finally {
+      inProgress.current = false
+      setBusy(false)
     }
   }
   async function copySource() {
@@ -109,7 +125,7 @@ export default function App() {
     }
   }
 
-  type Action = Format | 'image' | 'apply' | 'asSvg' | 'duplicate'
+  type Action = Format | 'image' | 'apply' | 'asSvg' | 'duplicate' | 'copyDeck'
   async function run(action: Action) {
     const art = preview.art
     if (!enabled || !art || inProgress.current) return
@@ -125,6 +141,8 @@ export default function App() {
           duplicate,
         )
         message(target && !duplicate ? 'Equation updated' : 'Equation inserted')
+      } else if (action === 'copyDeck') {
+        message(await presentation.save(art))
       } else if (action === 'image') {
         const ok = await copyImage(art)
         message(ok ? 'Image copied' : 'Clipboard unavailable. Saved a PNG instead.')
@@ -143,10 +161,11 @@ export default function App() {
   // Cmd/Ctrl+Enter often arrives before the 55 ms debounce has elapsed.
   // Queue that exact edit and drop it if the source or selection changes.
   const queued = useRef<{ formula: Formula; key: string } | null>(null)
+  const mainAction = office ? 'apply' : presentation.file ? 'copyDeck' : 'pptx'
   const submit = () => {
-    if (canSubmit) void run(office ? 'apply' : 'pptx')
+    if (canSubmit) void run(mainAction)
     else if (preview.pending && !busy && !issue && !selection?.multiple) {
-      queued.current = { formula, key: keyOf(target) }
+      queued.current = { formula, key: context }
     }
   }
   useEffect(() => {
@@ -154,23 +173,26 @@ export default function App() {
     if (!requested) return
     if (
       requested.formula !== formula ||
-      requested.key !== keyOf(target) ||
+      requested.key !== context ||
       issue ||
       selection?.multiple
     ) {
       queued.current = null
     } else if (!preview.pending) {
       queued.current = null
-      if (canSubmit) void run(office ? 'apply' : 'pptx')
+      if (canSubmit) void run(mainAction)
     }
   })
   const submitText = office
     ? target
       ? 'Update equation'
       : 'Insert equation'
-    : 'Save as PowerPoint'
+    : presentation.file
+      ? 'Save a copy'
+      : 'Save as PowerPoint'
   const reset = async () => {
     try {
+      presentation.add()
       await session.reset()
       focusEditor()
     } catch (error) {
@@ -238,6 +260,7 @@ export default function App() {
                 className="button subtle"
                 type="button"
                 onClick={openFile}
+                disabled={busy}
                 title="Open a PowerPoint presentation"
               >
                 <FolderOpen />
@@ -248,7 +271,7 @@ export default function App() {
               type="button"
               className="button subtle"
               onClick={() => void reset()}
-              disabled={busy || (office && (!host || !selection))}
+              disabled={busy || session.saving || (office && (!host || !selection))}
             >
               <Plus />
               New
@@ -264,6 +287,18 @@ export default function App() {
           onChange={readFile}
           aria-label="Open PowerPoint file"
         />
+        {presentation.file && (
+          <div inert={busy}>
+            <DeckBar
+              file={presentation.file}
+              change={presentation.change}
+              detach={() => {
+                presentation.detach()
+                focusEditor()
+              }}
+            />
+          </div>
+        )}
         {office && (
           <div className="office-messages" role="status">
             {issue ? (
@@ -279,14 +314,14 @@ export default function App() {
         <section className="workspace" ref={editor}>
           <div className="panels">
             <Editor
-              key={keyOf(target)}
+              key={context}
               value={formula.tex}
               disabled={session.saving}
               onChange={(tex) => change({ tex })}
               copy={() => void copySource()}
               submit={submit}
             />
-            <Preview key={'preview-' + keyOf(target)} formula={formula} preview={preview} />
+            <Preview key={'preview-' + context} formula={formula} preview={preview} />
           </div>
 
           <div className="workspace-bottom">
@@ -382,10 +417,10 @@ export default function App() {
                       <FileImage />
                       Save as PNG
                     </button>
-                    {office && (
+                    {(office || presentation.file) && (
                       <button type="button" onClick={() => void run('pptx')}>
                         <ImageDown />
-                        Save as PowerPoint
+                        {presentation.file ? 'Save equation only' : 'Save as PowerPoint'}
                       </button>
                     )}
                     {office && (
@@ -415,6 +450,7 @@ export default function App() {
           <Library {...libProps} />
         )}
       </main>
+      {presentation.picker && <DeckPicker {...presentation.picker} />}
       {dialog === 'library' && (
         <Dialog wide title="Equation library" close={() => setDialog(null)}>
           <Library {...libProps} compact />

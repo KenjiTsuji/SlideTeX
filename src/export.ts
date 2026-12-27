@@ -2,8 +2,10 @@ import { rasterize } from './math/artwork'
 import type { Artwork } from './math/types'
 import type { Formula } from './model'
 import { createSlide } from './office/presentation'
+import { saveCopy, type Deck, type Destination } from './office/deck'
 
 export type Format = 'png' | 'pptx' | 'svg'
+const pptxType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 export function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -24,13 +26,21 @@ export async function save(format: Format, formula: Formula, art: Artwork) {
   if (format === 'png') download(png, 'SlideTeX.png')
   else {
     const slide = createSlide(formula, art, new Uint8Array(await png.arrayBuffer()))
-    download(
-      new Blob([slide], {
-        type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      }),
-      'SlideTeX.pptx',
-    )
+    download(new Blob([slide], { type: pptxType }), 'SlideTeX.pptx')
   }
+}
+
+export async function savePresentation(
+  deck: Deck,
+  target: Destination,
+  formula: Formula,
+  art: Artwork,
+) {
+  const png = new Uint8Array(await (await rasterize(art)).arrayBuffer())
+  const copy = saveCopy(deck, target, formula, art, png)
+  const stem = deck.name.replace(/\.pptx$/i, '').replace(/-SlideTeX$/i, '')
+  download(new Blob([copy.bytes], { type: pptxType }), stem + '-SlideTeX.pptx')
+  return { deck: copy.deck, target: copy.target }
 }
 
 export async function copyImage(art: Artwork) {

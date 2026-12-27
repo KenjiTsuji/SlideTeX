@@ -64,7 +64,7 @@ test('preserves configured equation through a real slide archive and extracts it
   await deck.saveAs(path)
   const parts = unzipSync(await readFile(path))
   const slide = strFromU8(parts['ppt/slides/slide1.xml']!)
-  expect(slide).toContain('<p:bg>')
+  expect(slide).toMatch(/<p:bg\b[^>]*>[\s\S]*<a:srgbClr val="202439"/)
   expect(slide).toContain('速度')
   expect(strFromU8(parts['ppt/media/equation.svg']!)).toContain('#FFFFFF')
   const pixels = await sharp(parts['ppt/media/equation.png']!).stats()
@@ -167,4 +167,87 @@ test('opens the actual standalone file in WebKit', async ({ page, browserName })
   await expect(preview(page)).toBeVisible()
   await input(page).fill('E=mc^2')
   await expect(page.locator('.submit')).toBeEnabled()
+})
+
+test('saves selected edits to a copy of a multi-slide deck and restores drafts', async ({
+  page,
+}) => {
+  const { default: PptxGenJS } = await import('pptxgenjs')
+  const deck = new PptxGenJS()
+  deck.layout = 'LAYOUT_WIDE'
+  for (const title of ['Start', 'Methods', 'Results', 'Discussion', 'References']) {
+    const slide = deck.addSlide()
+    slide.addText(title, { x: 1, y: 0.5, w: 10, h: 0.5 })
+    slide.addNotes('Private note for ' + title)
+  }
+  const original = Buffer.from((await deck.write({ outputType: 'uint8array' })) as Uint8Array)
+  const open = async (buffer: Buffer) =>
+    page.getByLabel('Open PowerPoint file').setInputFiles({
+      name: 'Workshop.pptx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      buffer,
+    })
+  const save = async () => {
+    const promise = page.waitForEvent('download')
+    await button(page, 'Save a copy').click()
+    const file = await promise
+    expect(file.suggestedFilename()).toBe('Workshop-SlideTeX.pptx')
+    return readFile(await file.path())
+  }
+  await ready(page)
+  await input(page).fill('f(x)=x^2')
+  await open(original)
+  await page.getByLabel('Find a slide').fill('method')
+  await expect(page.locator('.slide-choice')).toHaveCount(1)
+  await button(page, 'Add equation to slide 2').click()
+  await expect(input(page)).toHaveText('f(x)=x^2')
+  const saved = await save()
+  await button(page, 'Choose a slide or equation').click()
+  await button(page, 'Add equation to slide 3').click()
+  await input(page).fill('x=4')
+  await save()
+  await input(page).fill('x=5')
+  await button(page, 'Choose a slide or equation').click()
+  await button(page, 'Edit equation 1 on slide 2').click()
+  await expect(input(page)).toHaveText('f(x)=x^2')
+  await input(page).fill('f(x)=x^3')
+  await button(page, 'Choose a slide or equation').click()
+  await button(page, 'Edit equation 1 on slide 3').click()
+  await expect(input(page)).toHaveText('x=5')
+  const copy = await save()
+  const before = unzipSync(original)
+  const first = unzipSync(saved)
+  const after = unzipSync(copy)
+  expect(after['ppt/slides/slide1.xml']).toEqual(before['ppt/slides/slide1.xml'])
+  expect(after['ppt/slides/slide2.xml']).toEqual(first['ppt/slides/slide2.xml'])
+  expect(strFromU8(after['ppt/slides/slide3.xml']!)).toContain('x=5')
+  expect(after['ppt/notesSlides/notesSlide3.xml']).toEqual(
+    before['ppt/notesSlides/notesSlide3.xml'],
+  )
+  await button(page, 'Choose a slide or equation').click()
+  await button(page, 'Edit equation 1 on slide 2').click()
+  await expect(input(page)).toHaveText('f(x)=x^3')
+  const final = await save()
+  await page.reload()
+  await page.locator('.submit:enabled').waitFor()
+  await open(final)
+  await button(page, 'Edit equation 1 on slide 2').click()
+  await expect(input(page)).toHaveText('f(x)=x^3')
+  await button(page, 'Close presentation and keep this equation').click()
+  await expect(button(page, 'Save as PowerPoint')).toBeEnabled()
+  await expect(input(page)).toHaveText('f(x)=x^3')
+})
+
+test('uses English for the editor and its installation and help dialogs', async ({ page }) => {
+  await ready(page)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await button(page, 'Use in PowerPoint').click()
+  await expect(page.getByRole('dialog')).toContainText('Home → SlideTeX')
+  await expect(page.getByRole('link', { name: 'Download add-in' })).toHaveAttribute(
+    'href',
+    /\/SlideTeX-Addin\.zip$/,
+  )
+  await page.keyboard.press('Escape')
+  await button(page, 'Help').click()
+  await expect(page.getByRole('dialog')).toContainText('Edit an equation')
 })

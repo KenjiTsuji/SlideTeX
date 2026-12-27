@@ -61,8 +61,9 @@ export function Help({
                 Try it without the add-in
               </h3>
               <p>
-                Choose <strong>Save as PowerPoint</strong> to download a slide. Use{' '}
-                <strong>Open</strong> to load the equation from the .pptx file again.
+                Choose <strong>Save as PowerPoint</strong> for a single slide. To edit an existing
+                presentation, choose <strong>Open</strong>, select the slide or equation and use{' '}
+                <strong>Save a copy</strong>.
               </p>
             </section>
           </>
@@ -104,7 +105,7 @@ export function Help({
               <p>
                 {office
                   ? 'Select one SlideTeX equation on your slide. Its source appears here. Choose Update equation to apply your changes. Drafts stay in the pane while it is open. If the selection looks out of date, choose Reload selection.'
-                  : 'Choose Open and select a .pptx file to edit a SlideTeX equation. Save your changes in a new file.'}
+                  : 'Choose Open and select a .pptx file. Pick a SlideTeX equation or choose Add equation on a slide. Save a copy applies the current edit and downloads the entire presentation. The slide number lets you switch between slides.'}
               </p>
               <p>
                 Keep the .pptx file to edit the equation later. Copied images and exported PNG or

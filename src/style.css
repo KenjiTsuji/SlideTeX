@@ -1965,3 +1965,133 @@ dialog::backdrop {
   max-height: none;
   margin: auto;
 }
+
+/* Only shown when a presentation is attached to the standalone editor. */
+.deck-bar,
+.slide-row,
+.filter-slides {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.deck-bar {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px 10px 17px;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+.deck-bar > svg {
+  color: #c94b2a;
+  width: 21px;
+  height: 21px;
+}
+.deck-title,
+.slide-row h3 {
+  min-width: 0;
+  margin-right: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.deck-title strong,
+.deck-title span,
+.slide-row h3 > span,
+.deck-label {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.deck-title span,
+.slide-row h3 > span {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--secondary);
+}
+.deck-bar .button {
+  height: 32px;
+  font-size: 12px;
+  padding-inline: 10px;
+  flex-shrink: 0;
+}
+.deck-bar .button svg {
+  width: 15px;
+  height: 15px;
+}
+.slide-picker p {
+  line-height: 1.55;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.slide-picker .deck-label {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.filter-slides {
+  margin-top: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 9px 11px;
+  color: var(--secondary);
+}
+.filter-slides input {
+  width: 100%;
+  outline: none;
+  border: 0;
+  padding: 0;
+}
+.filter-slides:focus-within {
+  border-color: var(--purple);
+}
+.slide-choice {
+  border-top: 1px solid var(--rule);
+  margin-top: 16px;
+  padding-top: 10px;
+}
+.slide-picker .imported {
+  margin-top: 8px;
+}
+.slide-picker .imported button {
+  position: relative;
+  height: 86px;
+  min-width: 0;
+  overflow: hidden;
+}
+.draft-label {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  padding: 2px 4px;
+  color: var(--purple);
+  background: var(--lavender);
+  font-size: 10px;
+  border-radius: 4px;
+}
+.slide-picker > .text-button,
+.no-results {
+  margin-top: 12px;
+}
+@media (max-width: 580px) {
+  .deck-bar {
+    gap: 5px;
+    padding: 8px 6px 8px 11px;
+  }
+  .deck-bar > svg {
+    display: none;
+  }
+  .deck-title,
+  .deck-title span,
+  .deck-bar .button {
+    font-size: 11px;
+  }
+  .deck-bar .button {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .slide-row .text-button {
+    font-size: 12px;
+  }
+}

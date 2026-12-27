@@ -23,9 +23,13 @@ For vector output, open the arrow beside the main button and choose **Insert as 
 
 Open the built `SlideTeX.html` file in a modern browser. It runs offline with no TeX installation, account or local server.
 
-- **Save as PowerPoint** exports a slide with the original source, an SVG and a transparent PNG fallback. Choose **Open** to recover the source from a .pptx file.
+- **Save as PowerPoint** exports a slide with the original source, an SVG and a transparent PNG fallback.
+- **Open** loads a .pptx file. Select an equation or choose **Add equation** on a slide. **Save a copy** downloads the full presentation with the current edit and leaves the original file untouched. Use the slide number to switch slides. Each save includes your previous saves from this session. Other drafts stay in the editor until you save them individually.
+- Select **New** for another equation on the same slide. The **×** next to the filename closes the presentation and keeps the current formula in the editor. **Save equation only** exports that formula on its own slide.
 - **Copy image** puts a transparent PNG on the clipboard. The export menu also includes SVG and PNG downloads. Keep the .pptx if you want to edit the source later.
 - Use the bookmark to save a favorite. Select **History** to revisit equations you have exported or inserted.
+
+Open standard, unsigned .pptx files up to 64 MB. The editor skips password-protected files, macro-enabled presentations and digital signatures. Open only files you trust. Embedded objects in the original remain in the copy. Review the result in PowerPoint before sharing.
 
 ## Math support
 

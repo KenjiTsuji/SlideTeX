@@ -13,6 +13,15 @@ async function blankSlide() {
   deck.addSlide()
   const bytes = (await deck.write({ outputType: 'uint8array' })) as Uint8Array
   const parts = unzipSync(bytes)
+  // ECMA-376 CT_Presentation places the notes master before the slide list.
+  // PptxGenJS 4.0.1 emits these two lists in the opposite order.
+  const presentation = 'ppt/presentation.xml'
+  parts[presentation] = strToU8(
+    strFromU8(parts[presentation]!).replace(
+      /(<p:sldIdLst>[\s\S]+?<\/p:sldIdLst>)\s*(<p:notesMasterIdLst>[\s\S]+?<\/p:notesMasterIdLst>)/,
+      '$2$1',
+    ),
+  )
   const core = 'docProps/core.xml'
   parts[core] = strToU8(
     strFromU8(parts[core]!).replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ/g, '2026-01-01T00:00:00Z'),
