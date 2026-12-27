@@ -1,0 +1,106 @@
+import { expect, test, type Page } from '@playwright/test'
+import { taskPane } from './office-mock'
+
+const list = (page: Page) => page.evaluate(() => window.slides.list())
+const select = (page: Page, ids: string[]) => page.evaluate((ids) => window.slides.select(ids), ids)
+const first = async (page: Page) => {
+  await expect(page.locator('.submit')).toBeEnabled()
+  await page.locator('.submit').click()
+  await expect(page.locator('.submit')).toContainText('Update equation')
+  await expect(page.locator('.submit')).toBeEnabled()
+}
+
+test('inserts, selects, scales and updates the same tagged shape', async ({ page }) => {
+  await taskPane(page, { width: 320 })
+  await first(page)
+  const [original, created] = await list(page)
+  expect(created).toMatchObject({ id: '2', type: 'GeometricShape', centerX: 480, centerY: 270 })
+  expect(created!.png).toMatch(/^iVBORw/)
+  expect(created!.tags).toBeGreaterThan(1)
+  await page.evaluate(() => window.slides.move('2'))
+  await page.locator('.cm-content').fill('x^2+y^2=z^2')
+  await page.getByRole('button', { name: 'Blue', exact: true }).click()
+  await page.locator('.submit').click()
+  await expect.poll(async () => (await list(page))[1]?.code).toBe('x^2+y^2=z^2')
+  const after = await list(page)
+  expect(after).toHaveLength(2)
+  expect(after[0]).toEqual(original)
+  expect(after[1]).toMatchObject({ id: '2', centerX: 300, centerY: 125 })
+  await select(page, ['1'])
+  await expect(page.locator('.submit')).toContainText('Insert')
+  await select(page, ['2'])
+  await expect(page.locator('.cm-content')).toHaveText('x^2+y^2=z^2')
+  await expect(page.getByRole('button', { name: 'Blue', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+})
+
+test('changing selection keeps local drafts and blocks a stale update', async ({ page }) => {
+  await taskPane(page)
+  await first(page)
+  const previous = await list(page)
+  await page.locator('.cm-content').fill('a+b')
+  await select(page, ['1'])
+  await expect(page.locator('.submit')).toContainText('Insert equation')
+  await page.locator('.cm-content').fill('x+y')
+  await select(page, ['2'])
+  await expect(page.locator('.cm-content')).toHaveText('a+b')
+  await select(page, ['1', '2'])
+  await expect(page.locator('.submit')).toBeDisabled()
+  await expect(page.getByText('Select one equation to edit.')).toBeVisible()
+  await select(page, ['2'])
+  await expect(page.locator('.cm-content')).toHaveText('a+b')
+  await expect(page.locator('.submit')).toBeEnabled()
+  await page.evaluate(() => window.slides.select(['1'], false))
+  await page.locator('.submit').click()
+  await expect(page.locator('.warning-message')).toContainText('The selection or source')
+  expect(await list(page)).toEqual(previous)
+})
+
+test('automatic and explicit selection changes read the saved source again', async ({ page }) => {
+  await taskPane(page, { events: false })
+  await first(page)
+  await page.getByRole('button', { name: 'New' }).click()
+  await expect(page.locator('.submit')).toContainText('Insert equation')
+  await select(page, ['2'])
+  await page.getByRole('button', { name: 'Reload selection' }).click()
+  await expect(page.locator('.submit')).toContainText('Update equation')
+  await expect(page.locator('.cm-content')).toContainText('\\int')
+})
+
+test('SVG fallback replaces only the verified original', async ({ page }) => {
+  await taskPane(page, { legacy: true })
+  await first(page)
+  const [untouched, graphic] = await list(page)
+  expect(graphic).toMatchObject({ type: 'Graphic', centerX: 360, centerY: 270 })
+  await page.locator('.cm-content').fill('E=mc^2')
+  await page.locator('.submit').click()
+  await expect.poll(async () => (await list(page))[1]?.id).toBe('3')
+  const next = await list(page)
+  expect(next).toHaveLength(2)
+  expect(next[0]).toEqual(untouched)
+  expect(next[1]!.tags).toBeGreaterThan(1)
+  await select(page, [])
+  await expect(page.locator('.submit')).toContainText('Insert')
+  await select(page, ['3'])
+  await expect(page.locator('.cm-content')).toHaveText('E=mc^2')
+  await page.evaluate(() => window.slides.ambiguous())
+  await page.locator('.cm-content').fill('E=42')
+  await page.locator('.submit').click()
+  await expect(page.locator('.warning-message')).toContainText('identify the new SVG')
+  expect((await list(page)).slice(0, 2)).toEqual(next)
+})
+
+test('task pane fits typical PowerPoint widths', async ({ page }) => {
+  await taskPane(page)
+  for (const width of [280, 320, 350, 400, 510, 699]) {
+    await page.setViewportSize({ width, height: 690 })
+    const dimensions = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      bottom: document.querySelector('.submit')!.getBoundingClientRect().bottom,
+    }))
+    expect(dimensions.width).toBeLessThanOrEqual(width)
+    expect(dimensions.bottom).toBeLessThan(690)
+  }
+})
